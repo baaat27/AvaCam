@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <!--
+      OBS の「ブラウザ」ソース用の出力ページです。
+      - 背景は透明で、アバターだけを描きます。カメラは使いません（カメラの映像は一切ありません）。
+      - 顔の動きの数値とアバターは、操作画面から PC 内のサーバー（127.0.0.1:5173）経由で受け取ります。
+      - 通信制限（CSP）は操作画面と同じで、外部サーバーへは一切通信できません。
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob:; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AvaCam 出力（OBS 用）</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: transparent;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      /* OBS の外（普通のブラウザ）で開いたときだけ、透明な部分を市松模様で見せる */
+      body.preview {
+        background-color: #ccc;
+        background-image: linear-gradient(45deg, #999 25%, transparent 25%),
+          linear-gradient(-45deg, #999 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #999 75%),
+          linear-gradient(-45deg, transparent 75%, #999 75%);
+        background-size: 32px 32px;
+        background-position: 0 0, 0 16px, 16px -16px, -16px 0;
+      }
+      #note {
+        display: none;
+        position: fixed;
+        left: 8px;
+        bottom: 8px;
+        padding: 6px 10px;
+        border-radius: 6px;
+        background: #000c;
+        color: #fff;
+        font: 13px 'Segoe UI', 'Yu Gothic UI', sans-serif;
+        white-space: pre-line;
+      }
+      body.preview #note {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="output" width="1280" height="720"></canvas>
+    <div id="note"></div>
+    <script type="module" src="/src/output.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,21 @@
+node_modules/
+dist/
+# start.bat が作る、AvaCam 専用の Chrome 設定フォルダ
+.chrome-profile/
+# npm install 時に node_modules からコピーされるファイル
+public/mediapipe/wasm/
+# 耐久テストの記録
+*.csv
+# 作ったアバター（avacam-original.vrm 以外は GitHub に上げない）
+models/*.vrm
+!models/avacam-original.vrm
+models/.*.glb
+models/.*.json
+# 開発用の Blender ファイル
+*.blend
+*.blend1
+# MPFB と MakeHuman の素材（各自ダウンロードして npm run avatar:real:setup で入れる）
+tools/avatar/mpfb/blender-user/
+tools/avatar/mpfb/downloads/
+# Claude Code の設定
+.claude/

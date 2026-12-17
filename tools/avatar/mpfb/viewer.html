@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <title>AvaCam モデル確認（開発用）</title>
+    <style>
+      body { margin: 0; background: #222; color: #ddd; font: 14px sans-serif; }
+      canvas { display: block; width: 100vw; height: auto; }
+      #info { position: fixed; left: 8px; top: 8px; }
+    </style>
+  </head>
+  <body>
+    <!-- 開発用：作ったモデルを AvaCam と同じ描画で確認するページ。カメラは使わず、OBS 出力にも何も送りません。 -->
+    <canvas id="c" width="1280" height="720"></canvas>
+    <div id="info">読み込み中…</div>
+    <script type="module">
+      import { Renderer } from '/src/avatar/Renderer.ts';
+      import { VrmAvatar } from '/src/avatar/VrmAvatar.ts';
+      import { NEUTRAL_EXPRESSIONS } from '/src/avatar/Avatar.ts';
+
+      const params = new URLSearchParams(location.search);
+      const model = params.get('model') ?? '/models/avacam-real.vrm';
+      const renderer = new Renderer(document.getElementById('c'));
+      const THREE = await import('three');
+      renderer.scene.background = new THREE.Color(params.get('bg') ?? '#00b140');
+
+      const bytes = await (await fetch(model)).arrayBuffer();
+      const avatar = await VrmAvatar.fromFile(new File([bytes], model.split('/').pop()));
+      renderer.setAvatar(avatar);
+      document.getElementById('info').textContent = `${avatar.info.name} / ${avatar.info.features}`;
+
+      const pose = {
+        yaw: 0, pitch: 0, roll: 0, blinkLeft: 0, blinkRight: 0, mouthOpen: 0,
+        lookYaw: 0, lookPitch: 0, expressions: { ...NEUTRAL_EXPRESSIONS }, raw: null, breath: 0,
+      };
+      // 確認用：window.avacam.setPose({ yaw: 0.5 }) などで動かす。swing() で首振りを再生
+      let swinging = false;
+      window.avacam = {
+        setPose: (p) => Object.assign(pose, p),
+        swing: (on = true) => { swinging = on; },
+        step: (seconds) => { for (let t = 0; t < seconds; t += 1 / 60) tick(1 / 60); },
+        // 顔のアップ：angle は横から回り込む角度（度）
+        closeup: (angle = 0, dist = 0.75, down = 0) => {
+          const head = avatar.getHeadPosition(new THREE.Vector3()).add(new THREE.Vector3(0, -down, 0));
+          const a = (angle * Math.PI) / 180;
+          renderer.camera.position.set(head.x + Math.sin(a) * dist, head.y - 0.03, head.z + Math.cos(a) * dist);
+          renderer.camera.lookAt(head.x, head.y - 0.03, head.z);
+        },
+        // 表情の一覧：[[見出し, {ARKit 名: 値}], ...] を並べて 1 枚の画像にする
+        // items の3番目に姿勢（例 { arms }）を書くと、その姿勢で撮る。crop は切り抜き（幅の割合・下へのずれ）
+        grid: (items, cols = 4, crop = { w: 0.42, dy: 0.14 }) => {
+          const gl = renderer.renderer.domElement;
+          const tw = 320, th = 300;
+          const out = document.createElement('canvas');
+          out.width = tw * cols;
+          out.height = th * Math.ceil(items.length / cols);
+          const ctx = out.getContext('2d');
+          ctx.font = 'bold 18px sans-serif';
+          items.forEach(([label, raw, extra], i) => {
+            const saved = { ...pose };
+            pose.raw = raw;
+            Object.assign(pose, extra ?? {});
+            avatar.applyPose(pose);
+            avatar.update(1 / 60);
+            renderer.renderer.render(renderer.scene, renderer.camera);
+            Object.keys(pose).forEach((k) => { if (!(k in saved)) delete pose[k]; });
+            Object.assign(pose, saved);
+            const sw = gl.width * crop.w, sh = sw * (th / tw);
+            ctx.drawImage(gl, (gl.width - sw) / 2, (gl.height - sh) / 2 + gl.height * crop.dy, sw, sh, (i % cols) * tw, Math.floor(i / cols) * th, tw, th);
+            ctx.fillStyle = '#000a';
+            ctx.fillRect((i % cols) * tw, Math.floor(i / cols) * th, tw, 26);
+            ctx.fillStyle = '#fff';
+            ctx.fillText(label, (i % cols) * tw + 6, Math.floor(i / cols) * th + 19);
+          });
+          pose.raw = null;
+          out.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:auto;z-index:9';
+          document.querySelectorAll('canvas.grid').forEach((c) => c.remove());
+          out.className = 'grid';
+          document.body.appendChild(out);
+          return out.toDataURL('image/png').length;
+        },
+        renderer,
+        avatar,
+      };
+      let time = 0;
+      function tick(dt) {
+        time += dt;
+        if (swinging) pose.yaw = Math.sin(time * 2.2) * 0.6;
+        avatar.applyPose(pose);
+        renderer.render(dt);
+      }
+      let last = performance.now();
+      function loop(now) {
+        tick(Math.min(0.05, (now - last) / 1000));
+        last = now;
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    </script>
+  </body>
+</html>

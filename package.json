@@ -1,0 +1,27 @@
+{
+  "name": "avacam",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Webカメラの顔の動きを3Dアバターに反映し、配信用に出力するローカルアプリ",
+  "scripts": {
+    "postinstall": "node scripts/copy-mediapipe.mjs",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "avatar": "node tools/avatar/build.mjs",
+    "avatar:real": "node tools/avatar/mpfb/build.mjs",
+    "avatar:real:setup": "node tools/avatar/mpfb/setup.mjs"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^1.4.0",
+    "@pixiv/three-vrm": "^3.6.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4"
+  }
+}

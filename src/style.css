@@ -1,0 +1,290 @@
+:root {
+  color-scheme: dark;
+  font-family: 'Segoe UI', 'Yu Gothic UI', 'Meiryo', sans-serif;
+  --panel-bg: #1d1f24;
+  --panel-fg: #e8e8ea;
+  --muted: #9a9ca3;
+  --accent: #4f8cff;
+  --danger: #ff6b6b;
+  --ok: #4cd17a;
+  --warn: #f5b942;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* hidden 属性を付けた要素は、display の指定があっても必ず隠す */
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #000;
+  color: var(--panel-fg);
+  overflow: hidden;
+}
+
+#app {
+  display: flex;
+  height: 100%;
+}
+
+/* ---------- 出力エリア ---------- */
+#stage {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  background: #000;
+}
+
+/* 16:9 を保ったまま、ウィンドウに収まる最大サイズで表示する */
+#output-frame {
+  position: relative;
+  width: min(100%, calc((100vh) * 16 / 9));
+  aspect-ratio: 16 / 9;
+}
+
+#output {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#stats {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.6);
+  font: 12px/1.5 Consolas, 'Cascadia Mono', monospace;
+  white-space: pre;
+  pointer-events: none;
+}
+
+/* ---------- 操作パネル ---------- */
+#panel {
+  width: 300px;
+  flex-shrink: 0;
+  padding: 16px;
+  overflow-y: auto;
+  background: var(--panel-bg);
+  border-left: 1px solid #2c2f36;
+}
+
+#panel h1 {
+  margin: 0 0 12px;
+  font-size: 20px;
+}
+
+#panel h2 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+#panel section {
+  margin-bottom: 20px;
+}
+
+#panel label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+
+#panel select,
+#panel button {
+  width: 100%;
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid #3a3d45;
+  background: #2a2d34;
+  color: var(--panel-fg);
+  font: inherit;
+  font-size: 14px;
+}
+
+#panel button {
+  cursor: pointer;
+}
+
+#panel button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+#panel button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.status {
+  margin: 0;
+  font-weight: 600;
+}
+
+.status-booting,
+.status-starting {
+  color: var(--warn);
+}
+.hint.ok {
+  color: var(--ok);
+}
+
+#panel input.url {
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid #3a3d45;
+  background: #1b1d22;
+  color: var(--panel-fg);
+  font: 12px Consolas, monospace;
+}
+
+#panel button.narrow {
+  width: auto;
+  flex: none;
+  padding: 8px 12px;
+}
+
+.status-idle {
+  color: var(--muted);
+}
+.status-running {
+  color: var(--ok);
+}
+.status-error {
+  color: var(--danger);
+}
+
+.face-status {
+  margin: 4px 0 10px;
+  font-size: 13px;
+}
+.face-found {
+  color: var(--ok);
+}
+.face-lost {
+  color: var(--warn);
+}
+
+#panel label.check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+#panel label.range {
+  margin-top: 6px;
+  font-size: 14px;
+}
+
+#panel label.range input {
+  width: 100%;
+  accent-color: var(--accent, #4fb3a9);
+}
+
+#panel label.range output {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.hint {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+#panel button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+kbd {
+  padding: 0 4px;
+  border: 1px solid #555;
+  border-radius: 3px;
+  font: 11px Consolas, monospace;
+}
+
+/* ---------- 配信用表示モード ---------- */
+/* 操作パネルを隠し、アバターの画面をウィンドウいっぱいに表示する。
+   余白は背景と同じ色で塗る（グリーンバックのとき、余白もクロマキーで抜けるように）。 */
+body.stream-mode #panel {
+  display: none;
+}
+body.stream-mode #stage {
+  background: var(--letterbox, #000);
+}
+body.stream-mode #output-frame {
+  width: min(100vw, calc(100vh * 16 / 9));
+}
+body.stream-mode.hide-cursor,
+body.stream-mode.hide-cursor * {
+  cursor: none !important;
+}
+
+.avatar-info {
+  margin: 0 0 4px;
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-all;
+  color: var(--muted);
+}
+
+.radio-row {
+  display: flex;
+  gap: 12px;
+  font-size: 14px;
+}
+#panel .radio-row label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  cursor: pointer;
+}
+
+#panel .inline-label {
+  margin: 0;
+  align-self: center;
+}
+
+#bg-color {
+  flex: 1;
+  height: 34px;
+  padding: 2px;
+  border: 1px solid #3a3d45;
+  border-radius: 6px;
+  background: #2a2d34;
+}
+
+.message {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--danger);
+  white-space: pre-wrap;
+}
+
+.note {
+  font-size: 12px;
+  color: var(--muted);
+}
